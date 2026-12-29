@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ebene Null – Horrorspiel</title>
+<meta name="claude:search" content="Ein 3D-Horrorspiel im Backrooms-Stil mit wählbaren Figuren und erzählter Vorgeschichte. Du suchst in gelben Räumen fünf Videokassetten, während dich eine ausgemergelte Gestalt jagt. Mit Taschenlampe, Ton und VHS-Optik, spielbar mit Tastatur oder Touch.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Oswald:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<canvas id="ov"></canvas><div id="fade"></div><div id="sub"></div>
+<div id="hitfx"></div>
+<div id="hud" hidden>
+  <div id="rec"><b>●</b> REC <span id="time">00:00</span></div>
+  <div id="sig"></div>
+  <div id="safe"><i>▲</i><span></span></div>
+  <div id="obj"><b>AUFGABEN</b><div id="o1"></div><div id="o2"></div></div>
+  <div id="mpMapPanel" hidden><b>MINIKARTE</b><canvas id="mpMap" width="260" height="260"></canvas><small>▲ Du · ● Kassette<span id="mpMapFriend" hidden> · ▲ Mitspieler</span></small></div>
+  <div id="cross"></div>
+  <div id="prompt"></div>
+  <div id="found"></div>
+  <div id="msg"></div>
+  <div id="combatHud"><b id="weaponName"></b><span id="healthText"></span><small>1–4 Waffe · Leertaste / Mausklick Angriff</small></div>
+  <div id="bars"><span>AUSDAUER</span><div class="bar"><i id="st"></i></div><span>BATTERIE</span><div class="bar"><i id="bt"></i></div></div>
+  <div id="dock">
+    <div class="d" id="d_move"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Gehen</div>
+    <div class="d"><span><kbd>MAUS</kbd></span>Umsehen</div>
+    <div class="d" id="d_run"><span><kbd>SHIFT</kbd></span>Rennen</div>
+    <button class="d" id="d_torch"><span><kbd>F</kbd></span>Taschenlampe <em id="d_ts">AN</em></button>
+    <button class="d" id="d_use"><span><kbd>E</kbd></span>Aufheben</button>
+    <button class="d" id="d_pause"><span><kbd>ESC</kbd></span>Pause</button>
+  </div>
+  <div id="touchhint">Links ziehen: gehen<br>Rechts ziehen: umsehen</div>
+  <div id="stick"><i></i></div>
+  <button class="tb" id="bp">II</button>
+  <div id="pad"><button class="tb" id="bu">✋<small>NEHMEN</small></button><button class="tb" id="br">»<small>RENNEN</small></button><button class="tb" id="bl">☀<small>LAMPE <span id="bls">AN</span></small></button><button class="tb" id="bw">⇄<small>WAFFE</small></button><button class="tb" id="ba">●<small>ANGRIFF</small></button></div>
+</div>
+
+<div class="scr" id="start">
+  <div class="kicker">EIN BACKROOMS-ALBTRAUM</div>
+  <h1>EBENE NULL</h1>
+  <button id="go" disabled>LÄDT …</button>
+  <button class="alt" id="o1b">Einstellungen</button>
+  <button class="alt" id="mpbtn">Mehrspieler (zu zweit)</button>
+  <p class="note">Kopfhörer und Ton an. Achtung: laute Schreckmomente und flackerndes Licht.</p>
+</div>
+
+<div class="scr" id="mp" hidden>
+  <div class="kicker">MEHRSPIELER</div>
+  <h2>Verbindung per Code</h2>
+  <p class="note" id="mpStat"></p>
+  <div class="row"><button id="mpHost">Spiel erstellen</button><button class="alt" id="mpJoin">Beitreten</button></div>
+  <label id="mpFriendlyOption" hidden><input type="checkbox" id="mpFriendly"> Eigenbeschuss erlauben (Host entscheidet)</label>
+  <label>Dein Code (an den Mitspieler schicken)</label>
+  <textarea id="mpOut" readonly rows="4"></textarea>
+  <label>Code des Mitspielers einfügen</label>
+  <textarea id="mpIn" rows="4"></textarea>
+  <div class="row"><button id="mpGo">Verbinden</button><button id="mpBegin" hidden>Spiel starten</button><button class="alt" id="mpBack">Zurück</button></div>
+</div>
+
+<div class="scr" id="hero" hidden>
+  <h2>Wähle deinen Charakter</h2>
+  <div id="cards"></div>
+  <div class="heroBox">
+    <div class="stage"><canvas id="prev" width="480" height="700"></canvas><small>Zum Drehen ziehen</small></div>
+    <div class="panel">
+      <div class="who"><b id="cname"></b><span id="cjob"></span></div>
+      <div class="perk" id="cperk"></div>
+      <details><summary>Aussehen anpassen</summary>
+        <div class="grid">
+          <label>Name<input type="text" id="h_name" maxlength="14"></label>
+          <label>Frisur<select id="h_style"><option value="short">Kurz</option><option value="long">Lang</option><option value="curly">Locken</option><option value="bun">Dutt</option><option value="none">Glatze</option></select></label>
+          <label>Extra<select id="h_acc"><option value="none">Nichts</option><option value="glasses">Brille</option><option value="cap">Mütze</option><option value="phones">Kopfhörer</option></select></label>
+          <label>Kleidung<select id="h_wear"><option value="hoodie">Kapuzenpulli</option><option value="jacket">Jacke</option><option value="shirt">T-Shirt</option></select></label>
+          <label class="wide">Fähigkeit<select id="h_perk"><option value="run">Sprinter</option><option value="quiet">Schleicher</option><option value="tech">Tüftler</option></select></label>
+        </div>
+        <div class="colors">
+          <label><input type="color" id="h_skin">Haut</label><label><input type="color" id="h_hair">Haare</label><label><input type="color" id="h_eyes">Augen</label><label><input type="color" id="h_coat">Oberteil</label><label><input type="color" id="h_pants">Hose</label>
+        </div>
+      </details>
+      <div><button id="hok">Spielen ▸</button><button class="alt" id="hback">Zurück</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="scr" id="story" hidden>
+  <div id="pic"><canvas id="sc" width="1280" height="720"></canvas></div>
+  <div id="step"></div>
+  <p id="cap"></p>
+  <div><button id="snext">Bild überspringen ▸</button><button class="alt" id="srep">Nochmal hören</button><button class="alt" id="sall">Alles überspringen</button></div>
+</div>
+
+<div class="scr" id="opts" hidden>
+  <h2>Einstellungen</h2>
+  <div class="cols">
+    <section><h3>Bild</h3>
+      <label class="set">Helligkeit<output id="v_gam"></output><input type="range" id="c_gam" min="0.7" max="1.8" step="0.05"></label>
+      <label class="set">Blickfeld<output id="v_fov"></output><input type="range" id="c_fov" min="55" max="90" step="1"></label>
+      <label class="set">VHS-Filter<output id="v_vhs"></output><input type="range" id="c_vhs" min="0" max="1" step="0.05"></label>
+      <div class="set">Grafikqualität<div class="seg" id="c_q"><button data-q="0">Niedrig</button><button data-q="1">Hoch</button><button data-q="2">Ultra (4K)</button></div></div>
+      <label class="switch">Weniger Flackern und Wackeln<input type="checkbox" id="c_calm"><i></i></label>
+    </section>
+    <section><h3>Ton</h3>
+      <label class="set">Gesamt<output id="v_vol"></output><input type="range" id="c_vol" min="0" max="1" step="0.05"></label>
+      <label class="set">Musik<output id="v_mus"></output><input type="range" id="c_mus" min="0" max="1" step="0.05"></label>
+      <label class="set">Geräusche<output id="v_sfx"></output><input type="range" id="c_sfx" min="0" max="1" step="0.05"></label>
+      <label class="set">Erzählerstimme<output id="v_voice"></output><input type="range" id="c_voice" min="0" max="1" step="0.05"></label>
+    </section>
+    <section><h3>Steuerung</h3>
+      <label class="set">Empfindlichkeit<output id="v_sens"></output><input type="range" id="c_sens" min="0.3" max="2.5" step="0.1"></label>
+      <p class="keys"><kbd>W A S D</kbd> gehen<br><kbd>Maus</kbd> umsehen<br><kbd>Shift</kbd> rennen<br><kbd>E</kbd> aufheben / Tür<br><kbd>F</kbd> Taschenlampe<br><kbd>1–4</kbd> Ausrüstung wählen<br><kbd>Mausklick / Leertaste</kbd> angreifen<br><kbd>Esc</kbd> Pause</p>
+    </section>
+  </div>
+  <div><button id="ook">Fertig</button><button class="alt" id="oreset">Standardwerte</button></div>
+</div>
+
+<div class="scr" id="pause" hidden><h2>Pause</h2><button id="res">Weiter</button><button class="alt" id="o2b">Einstellungen</button><button class="alt" id="re1">Neu starten</button></div>
+<div class="scr" id="end" hidden><h1 id="et"></h1><p id="ex"></p><button id="re2">Nochmal</button><button class="alt" id="newhero">Anderen Charakter wählen</button></div>
+<script src="game.js"></script>
+<script src="monster.js"></script>
+<script src="figure.js"></script>
+<script src="ui.js"></script>
+<script src="intro.js"></script>
+<script src="systems.js"></script>
+<script src="mp.js"></script>
+<script src="combat.js"></script>
+<div class="scr" id="bag" hidden><h2>Rucksack</h2><div id="slots"></div><p id="bagmsg"></p><button id="bagclose">Schließen</button></div>
+</body>
+</html>
