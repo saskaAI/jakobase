@@ -2,20 +2,22 @@
 const WEAPONS={
   torch:{name:'Taschenlampe'},
   knife:{name:'Messer',damage:40,range:2.1,delay:.55},
-  pistol:{name:'Pistole',damage:34,range:30,delay:.3},
-  machine:{name:'Maschinengewehr',damage:18,range:30,delay:.11}
+  pistol:{name:'Pistole',damage:34,range:30,delay:.3,ammo:'pistol',key:'3'},
+  machine:{name:'Maschinengewehr',damage:18,range:30,delay:.11,ammo:'machine',key:'4'},
+  shotgun:{name:'Schrotflinte',damage:80,range:14,delay:.8,ammo:'shotgun',key:'5',width:1},
+  revolver:{name:'Revolver',damage:60,range:32,delay:.6,ammo:'pistol',key:'6'}
 };
-let combat,extraMonsters=[],spawnTimer=0,nextMonsterId=1,attackHeld=false,hitFlashTimer=null;
+let combat,extraMonsters=[],spawnTimer=0,nextMonsterId=1,hitFlashTimer=null;
 
 function resetCombat(){
-  combat={weapon:'torch',owned:{torch:true,knife:true},ammo:{pistol:0,machine:0},health:100,cooldown:0,hits:{}};
-  extraMonsters=[];spawnTimer=24;nextMonsterId=1;attackHeld=false;
+  combat={weapon:'torch',owned:{torch:true,knife:true},ammo:{pistol:0,machine:0,shotgun:0},health:100,cooldown:0,hits:{}};
+  extraMonsters=[];spawnTimer=8;nextMonsterId=1;attackHeld=false;
   M.hp=200;M.dead=false;
   $('hitfx').classList.remove('on');
   updateCombatHud();
 }
 function updateCombatHud(){
-  const w=combat.weapon,ammo=combat.ammo[w];
+  const w=combat.weapon,ammo=combat.ammo[WEAPONS[w].ammo];
   $('weaponName').textContent=WEAPONS[w].name+(ammo===undefined?'':` · ${ammo} Schuss`);
   $('healthText').textContent=`Leben: ${combat.health} %`;
 }
@@ -27,17 +29,18 @@ function selectWeapon(w){
   updateCombatHud();
 }
 function cycleWeapon(){
-  const all=['torch','knife','pistol','machine'],start=all.indexOf(combat.weapon);
+  const all=['torch','knife','pistol','machine','shotgun','revolver'],start=all.indexOf(combat.weapon);
   for(let i=1;i<=all.length;i++){const w=all[(start+i)%all.length];if(combat.owned[w]){selectWeapon(w);return}}
 }
 function pickCombatItem(it){
-  if(!['pistol','machine','pistolAmmo','machineAmmo'].includes(it.type))return false;
+  const ammoItems={pistolAmmo:['pistol',18],machineAmmo:['machine',45],shotgunAmmo:['shotgun',10]};
+  if(!WEAPONS[it.type]&&!ammoItems[it.type])return false;
   it.got=true;S.target=null;mpSend({t:'item',i:it.id});
-  if(it.type==='pistol'||it.type==='machine'){
+  if(WEAPONS[it.type]){
     combat.owned[it.type]=true;
-    say(`${ITEMS[it.type].name} gefunden. Wähle sie mit ${it.type==='pistol'?'3':'4'}.`,3);
+    say(`${ITEMS[it.type].name} gefunden. Wähle sie mit ${WEAPONS[it.type].key}.`,3);
   }else{
-    const w=it.type==='pistolAmmo'?'pistol':'machine',amount=w==='pistol'?18:45;
+    const [w,amount]=ammoItems[it.type];
     combat.ammo[w]+=amount;say(`${ITEMS[it.type].name}: +${amount} Schuss.`,3);
   }
   tone(880,660,.12,.25,'triangle');updateCombatHud();return true;
@@ -65,9 +68,9 @@ function attack(){
   if(state!=='play'||combat.cooldown>0)return;
   const weapon=combat.weapon,w=WEAPONS[weapon];
   if(weapon==='torch')return;
-  if(weapon!=='knife'&&combat.ammo[weapon]<=0){combat.cooldown=.35;say('Keine Munition.',1.5);tone(180,120,.08,.08,'square');return}
+  if(w.ammo&&combat.ammo[w.ammo]<=0){combat.cooldown=.35;say('Keine Munition.',1.5);tone(180,120,.08,.08,'square');return}
   combat.cooldown=w.delay;
-  if(weapon!=='knife')combat.ammo[weapon]--;
+  if(w.ammo)combat.ammo[w.ammo]--;
   updateCombatHud();
   if(weapon==='knife')tone(450,180,.12,.1,'sawtooth');
   else{noise(weapon==='machine'?2500:1800,.5,.13,0,'highpass');tone(160,55,.35,.12,'square');P.noise=25}
@@ -78,7 +81,7 @@ function attack(){
   let best=null,near=w.range;
   for(const candidate of candidates){
     const target=candidate.target,dx=target.x-P.x,dz=target.z-P.z,along=dx*fx+dz*fz,side=Math.abs(dx*fz-dz*fx);
-    if(along<=0||along>near||side>.65)continue;
+    if(along<=0||along>near||side>(w.width||.65))continue;
     const height=1.62+Math.tan(P.pit)*along;
     if(height<0||height>2.5||!los(P.x,P.z,target.x,target.z))continue;
     best=candidate;near=along;
@@ -90,13 +93,19 @@ function attack(){
   else damageMonster(best.id,w.damage);
 }
 function spawnMonster(){
+  const players=[P];
+  if(MP&&MP.remote&&MP.remote.alive)players.push(MP.remote);
+  const target=players[Math.floor(Math.random()*players.length)];
   const positions=open.filter(i=>{
-    const [x,z]=center(i),d=Math.hypot(x-P.x,z-P.z);
-    return d>10&&d<24&&!inSafe(x,z)&&!los(P.x,P.z,x,z);
+    const [x,z]=center(i),d=Math.hypot(x-target.x,z-target.z);
+    return d>8&&d<20&&!inSafe(x,z);
   });
-  if(!positions.length)return;
-  const [x,z]=center(positions[Math.floor(Math.random()*positions.length)]);
-  extraMonsters.push({id:nextMonsterId++,x,z,yaw:0,stun:0,lure:null,state:'wander',path:[],goal:null,think:0,lost:0,step:0,last:0,grace:3,growl:5,seen:false,duck:0,hp:80,dead:false});
+  if(!positions.length)return false;
+  const concealed=positions.filter(i=>{const [x,z]=center(i);return !los(target.x,target.z,x,z)});
+  const pool=concealed.length?concealed:positions;
+  const [x,z]=center(pool[Math.floor(Math.random()*pool.length)]);
+  extraMonsters.push({id:nextMonsterId++,x,z,yaw:0,stun:0,lure:null,state:'search',path:[],goal:cellOf(target.x,target.z),think:0,lost:0,step:0,last:0,grace:1.5,growl:2,seen:false,duck:0,hp:80,dead:false});
+  return true;
 }
 function updateCombat(dt){
   combat.cooldown=Math.max(0,combat.cooldown-dt);
@@ -104,7 +113,10 @@ function updateCombat(dt){
   if(attackHeld||keys.Space)attack();
   if(!MP||MP.role==='host'){
     spawnTimer-=dt;
-    if(spawnTimer<=0){spawnTimer=25+Math.random()*15;if(extraMonsters.length<3)spawnMonster()}
+    if(spawnTimer<=0){
+      if(extraMonsters.length>=3)spawnTimer=5;
+      else spawnTimer=spawnMonster()?12+Math.random()*8:3;
+    }
     const main=M;
     try{for(const enemy of extraMonsters){M=enemy;monsterAI(dt)}}finally{M=main}
   }

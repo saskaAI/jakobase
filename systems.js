@@ -7,8 +7,11 @@ const ITEMS={
   fire:{name:'Fackel',label:'Fackel aufheben',desc:'Aus kurzer Entfernung trifft die Flamme. Das Wesen weicht zurück.',c:[.95,.7,.25]},
   pistol:{name:'Pistole',label:'Pistole aufheben'},
   machine:{name:'Maschinengewehr',label:'Maschinengewehr aufheben'},
+  shotgun:{name:'Schrotflinte',label:'Schrotflinte aufheben'},
+  revolver:{name:'Revolver',label:'Revolver aufheben'},
   pistolAmmo:{name:'Pistolenmunition',label:'Pistolenmunition aufheben'},
-  machineAmmo:{name:'MG-Munition',label:'MG-Munition aufheben'}
+  machineAmmo:{name:'MG-Munition',label:'MG-Munition aufheben'},
+  shotgunAmmo:{name:'Schrotmunition',label:'Schrotmunition aufheben'}
 };
 let INV=[],items=[],SAFE={x:0,z:0,r:4.2},MARKET=null,SHELF=null,signTex=null,handLow=0,BAGMSG='';
 let GEO=null,FLATMESH=null,CABMESH=null,SHOPDRAW=null;
@@ -28,13 +31,15 @@ const ITEMPARTS={
   battery:[['bat_body',[.08,.08,.1],0],['bat_cap',[.75,.75,.78],.22]],
   flare:[['fl_body',[.9,.12,.08],0],['fl_cap',[.95,.92,.6],.3]],
   fire:[['fi_stick',[.42,.26,.12],0],['fi_head',[.95,.55,.12],.45]],
-  pistol:[['weapon',[.18,.19,.2],0]],machine:[['weapon',[.13,.16,.13],0]],
-  pistolAmmo:[['ammo',[.8,.65,.25],0]],machineAmmo:[['ammo',[.48,.65,.28],0]]
+  pistol:[['weapon',[.18,.19,.2],.16]],revolver:[['weapon',[.42,.4,.36],.16]],
+  machine:[['longWeapon',[.13,.16,.13],.16]],shotgun:[['longWeapon',[.4,.25,.13],.16]],
+  pistolAmmo:[['ammo',[.8,.65,.25],0]],machineAmmo:[['ammo',[.48,.65,.28],0]],shotgunAmmo:[['ammo',[.75,.22,.16],0]]
 };
 function ensureMeshes(){
   if(GEO)return;
   GEO={bat_body:cylMesh(.05,.22),bat_cap:cylMesh(.052,.02),fl_body:cylMesh(.035,.3),fl_cap:cylMesh(.038,.04),fi_stick:cylMesh(.03,.45),fi_head:cylMesh(.05,.1)};
   let weapon=[];box(weapon,-.2,0,-.08,.2,.1,.08,12);box(weapon,-.16,-.16,-.07,-.06,0,.07,12);GEO.weapon=mesh(weapon);
+  let longWeapon=[];box(longWeapon,-.3,0,-.07,.3,.09,.07,12);box(longWeapon,-.15,-.15,-.06,-.07,0,.06,12);GEO.longWeapon=mesh(longWeapon);
   let ammo=[];box(ammo,-.13,0,-.1,.13,.16,.1,12);GEO.ammo=mesh(ammo);
   let a=[];quad(a,[-.8,0,.6],[.8,0,.6],[.8,0,-.6],[-.8,0,-.6],[0,1,0],[0,0,1,1],12);FLATMESH=mesh(a);
   a=[];box(a,-.5,0,-2,.5,2,2,9);box(a,-.5,2,-2,.5,2.1,2,9);CABMESH=mesh(a);
@@ -70,13 +75,23 @@ function drawShop(U){
 }
 
 function spawnItems(q){
-  const far=q.filter(i=>{const [x,z]=center(i);return Math.hypot(x-P.x,z-P.z)>14});
+  const far=q.filter(i=>{const [x,z]=center(i);return Math.hypot(x-P.x,z-P.z)>8});
+  const near=far.filter(i=>{const [x,z]=center(i);return Math.hypot(x-P.x,z-P.z)<36});
   const out=[];
-  for(const type of ['battery','flare','fire','battery','flare','pistol','machine','pistol','machine','pistolAmmo','pistolAmmo','pistolAmmo','machineAmmo','machineAmmo','machineAmmo']){
+  const nearby=['pistol','pistolAmmo','shotgun','shotgunAmmo','revolver','pistolAmmo'];
+  const rest=['battery','flare','fire','battery','flare',
+    'pistol','pistol','pistol','machine','machine','machine','machine',
+    'shotgun','shotgun','shotgun','revolver','revolver','revolver',
+    'pistolAmmo','pistolAmmo','pistolAmmo','pistolAmmo','machineAmmo','machineAmmo','machineAmmo','machineAmmo',
+    'shotgunAmmo','shotgunAmmo','shotgunAmmo','shotgunAmmo'];
+  for(const [index,type] of nearby.concat(rest).entries()){
     let c=null;
-    for(let t=0;t<400&&c===null&&far.length;t++){
-      const cand=far[rnd(far.length)|0],[x,z]=center(cand);
-      if(out.every(o=>Math.hypot(o.x-x,o.z-z)>6))c=cand;
+    for(const pool of index<nearby.length?[near,far]:[far]){
+      for(let t=0;t<400&&c===null&&pool.length;t++){
+        const cand=pool[rnd(pool.length)|0],[x,z]=center(cand);
+        if(out.every(o=>Math.hypot(o.x-x,o.z-z)>6))c=cand;
+      }
+      if(c!==null)break;
     }
     if(c===null)continue;
     const [x,z]=center(c);

@@ -384,7 +384,7 @@ const growl=(v,pan)=>{for(const f of [58,63,91])tone(f,f*.7,v*.5,1.6,'sawtooth',
 
 /* ---------- Spiel ---------- */
 let LASTVP=null,SHOT=null,state='menu',dirty=false,baked,lmTex,lampTex,tw,tf,tc,nw,nf,nc,msgT=0,flick=1,power=1,outT=0;
-const keys={};let touchMove=[0,0],touchRun=false,isTouch=matchMedia('(pointer:coarse)').matches;
+const keys={};let touchMove=[0,0],touchRun=false,attackHeld=false,isTouch=matchMedia('(pointer:coarse)').matches;
 function say(t,s=4){$('msg').textContent=t;$('msg').style.opacity=1;msgT=s}
 function objectives(){
   const all=S.n===TOTAL;
@@ -621,7 +621,7 @@ addEventListener('keydown',e=>{
   if(state==='bag'){if(e.code==='Escape'||e.code==='KeyI'||e.code==='Tab'){e.preventDefault();closeBag()}return}
   if(state==='intro'){keys[e.code]=true;if(document.pointerLockElement!==cv)lock();if(e.code==='KeyE'&&!e.repeat)introInteract();if(e.code==='Escape')skipIntro();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();return}
   if(state!=='play')return;keys[e.code]=true;
-  if(!e.repeat&&['Digit1','Digit2','Digit3','Digit4'].includes(e.code))selectWeapon(['torch','knife','pistol','machine'][Number(e.code.slice(-1))-1]);
+  if(!e.repeat&&['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6'].includes(e.code))selectWeapon(['torch','knife','pistol','machine','shotgun','revolver'][Number(e.code.slice(-1))-1]);
   if(e.code==='KeyF'&&!e.repeat)torch();if((e.code==='KeyI'||e.code==='Tab')&&!e.repeat){e.preventDefault();openBag()}if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='Escape'||e.code==='KeyP')pause();
   if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault();
 });
@@ -659,7 +659,7 @@ $('ba').addEventListener('lostpointercapture',()=>{attackHeld=false});
 if(isTouch)document.body.classList.add('touch');
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();state='end';show('end');$('et').textContent='GRAFIKFEHLER';$('ex').textContent='Bitte lade die Seite neu.';$('re2').hidden=true});
 
-setTimeout(()=>{
+document.addEventListener('DOMContentLoaded',()=>setTimeout(()=>{
   try{
     let c=texWall();tw=upload(c);nw=normalFrom(c,3.2);c=texFloor();tf=upload(c);nf=normalFrom(c,5);c=texCeil();tc=upload(c);nc=normalFrom(c,3);
     buildProps();initExtras();signTex=makeSigns();newGame();
@@ -670,4 +670,4 @@ setTimeout(()=>{
     $('go').disabled=true;$('go').textContent='FEHLER: '+(err&&err.message?err.message:err);
     $('go').style.whiteSpace='normal';$('go').style.fontSize='12px';
   }
-},60);
+},60));

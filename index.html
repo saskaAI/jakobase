@@ -17,12 +17,12 @@
   <div id="sig"></div>
   <div id="safe"><i>▲</i><span></span></div>
   <div id="obj"><b>AUFGABEN</b><div id="o1"></div><div id="o2"></div></div>
-  <div id="mpMapPanel" hidden><b>MINIKARTE</b><canvas id="mpMap" width="260" height="260"></canvas><small>▲ Du · ● Kassette<span id="mpMapFriend" hidden> · ▲ Mitspieler</span></small></div>
+  <div id="mpMapPanel" hidden><b>MINIKARTE</b><canvas id="mpMap" width="260" height="260"></canvas><small>▲ Du · ● Kassette · ■ Waffe<br>Randpfeile: Richtung<span id="mpMapFriend" hidden> · ▲ Mitspieler</span></small></div>
   <div id="cross"></div>
   <div id="prompt"></div>
   <div id="found"></div>
   <div id="msg"></div>
-  <div id="combatHud"><b id="weaponName"></b><span id="healthText"></span><small>1–4 Waffe · Leertaste / Mausklick Angriff</small></div>
+  <div id="combatHud"><b id="weaponName"></b><span id="healthText"></span><small>1–6 Waffe · Leertaste / Mausklick Angriff</small></div>
   <div id="bars"><span>AUSDAUER</span><div class="bar"><i id="st"></i></div><span>BATTERIE</span><div class="bar"><i id="bt"></i></div></div>
   <div id="dock">
     <div class="d" id="d_move"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>Gehen</div>
@@ -50,14 +50,21 @@
 <div class="scr" id="mp" hidden>
   <div class="kicker">MEHRSPIELER</div>
   <h2>Verbindung per Code</h2>
-  <p class="note" id="mpStat"></p>
+  <p class="note" id="mpStat" role="status" aria-live="polite"></p>
   <div class="row"><button id="mpHost">Spiel erstellen</button><button class="alt" id="mpJoin">Beitreten</button></div>
   <label id="mpFriendlyOption" hidden><input type="checkbox" id="mpFriendly"> Eigenbeschuss erlauben (Host entscheidet)</label>
-  <label>Dein Code (an den Mitspieler schicken)</label>
-  <textarea id="mpOut" readonly rows="4"></textarea>
-  <label>Code des Mitspielers einfügen</label>
-  <textarea id="mpIn" rows="4"></textarea>
-  <div class="row"><button id="mpGo">Verbinden</button><button id="mpBegin" hidden>Spiel starten</button><button class="alt" id="mpBack">Zurück</button></div>
+  <div id="mpOutput" hidden>
+    <label id="mpOutLabel" for="mpOut"></label>
+    <textarea id="mpOut" readonly rows="3"></textarea>
+    <button id="mpCopy" class="alt">Code kopieren</button>
+  </div>
+  <div id="mpInput" hidden>
+    <label id="mpInLabel" for="mpIn"></label>
+    <textarea id="mpIn" rows="3" placeholder="Code hier einfügen"></textarea>
+    <div class="row"><button id="mpPaste" class="alt">Code einfügen</button><button id="mpGo">Verbinden</button></div>
+  </div>
+  <p class="note" id="mpClipStat" role="status" aria-live="polite"></p>
+  <div class="row"><button id="mpBegin" hidden>Spiel starten</button><button class="alt" id="mpBack">Zurück</button></div>
 </div>
 
 <div class="scr" id="hero" hidden>
@@ -110,7 +117,7 @@
     </section>
     <section><h3>Steuerung</h3>
       <label class="set">Empfindlichkeit<output id="v_sens"></output><input type="range" id="c_sens" min="0.3" max="2.5" step="0.1"></label>
-      <p class="keys"><kbd>W A S D</kbd> gehen<br><kbd>Maus</kbd> umsehen<br><kbd>Shift</kbd> rennen<br><kbd>E</kbd> aufheben / Tür<br><kbd>F</kbd> Taschenlampe<br><kbd>1–4</kbd> Ausrüstung wählen<br><kbd>Mausklick / Leertaste</kbd> angreifen<br><kbd>Esc</kbd> Pause</p>
+      <p class="keys"><kbd>W A S D</kbd> gehen<br><kbd>Maus</kbd> umsehen<br><kbd>Shift</kbd> rennen<br><kbd>E</kbd> aufheben / Tür<br><kbd>F</kbd> Taschenlampe<br><kbd>1–6</kbd> Ausrüstung wählen<br><kbd>Mausklick / Leertaste</kbd> angreifen<br><kbd>Esc</kbd> Pause</p>
     </section>
   </div>
   <div><button id="ook">Fertig</button><button class="alt" id="oreset">Standardwerte</button></div>
